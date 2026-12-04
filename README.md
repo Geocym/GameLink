@@ -1,3 +1,7 @@
+# v0.5.10.1 incremental update
+
+Steam Insights records newly observed signed-in Steam sessions, including games already running when monitoring begins (observation start, not actual launch). No historical reconstruction or restart session stitching. Cooldowns inherit global → integration → action; Discord inherits global → destination. Zero inherits; 0–3600 whole seconds. Duplicate Streamer.bot action targets share the longest explicit override. Cooldown state is in memory. Existing queued routes retain their action names; live connection changes still require restart. Event cards stretch and use reduced padding. Resume summaries and persistent hold are not implemented in this snapshot.
+
 # GameLink WPF Preview v0.5
 .NET 10 Windows WPF. Build: `dotnet build GameLink.Preview.csproj`; run: `dotnet run -c Release`.
 
@@ -65,3 +69,62 @@ Achievement detail cards now show cached badges, descriptions, known dates and r
 - Accomplishments show recorded event type, cached artwork, available score/rank/description, and current rarity thresholds. Missing historical fields are omitted. No new network requests.
 - Local delivery attempt history accessible from Event History.
 - Still outstanding: safe pause/resume, automatic application classification, rejected archive management, support bundle, migration/onboarding and standalone beta packaging. Not a public-ready parity release.
+
+## v0.5.6 — Native Discord evaluation
+Settings → Discord: enable, paste a Discord webhook URL, select events and appearance, send a labelled test message, save and restart. Discord works independently of Streamer.bot. Notifications are queued locally per webhook fingerprint; changing webhook does not redirect old messages. Pending payloads and receipts remain on disk. HTTP 429 and transient errors retry; invalid credentials retry slowly and log a warning. Ambiguous network failures can duplicate messages. No historical backfill or manual Discord replay. No live preview yet. Keep webhook URLs private. Existing Streamer.bot Discord scripts should be disabled if sending to the same channel. RA leaderboard notifications do not require Streamer.bot leaderboard forwarding. This is a source evaluation build, not compiled here.
+
+## v0.5.7 — Discord destinations and manual sharing
+
+Settings > Discord supports named webhook destinations with independent automatic event, platform, minimum rarity and RA Hardcore filters. Existing single-webhook settings migrate on load; save and restart to activate changes. Webhook secrets remain DPAPI encrypted. Each destination uses the existing webhook-fingerprint outbox and independent retry state. Removing or changing a webhook leaves its old queue on disk; restoring the same webhook can resume it. Duplicate enabled webhook URLs are rejected.
+
+Optional heading, title and intro templates accept {game}, {achievement}, {leaderboard}, {platform}, {rarity}, {result}. Blank fields retain defaults. Preview uses the same embed builder and illustrative samples; artwork is represented by placeholders, and Discord layout is approximate. Test messages are explicitly labelled. Automatic filters do not apply to deliberate manual shares. Event history > Replay to Discord and unlocked achievement cards > Discord open a destination picker and preview before queueing. Existing Streamer.bot replay is unchanged. Historical tiles use matching event records when available, otherwise cached unlock data; missing historical details are omitted. Manual sharing does not create a gameplay event or change achievement counts. Repeated manual shares are intentional distinct messages. Pending delivery resumes during monitoring. No scheduled digests or tray health changes in this iteration.
+
+## v0.5.8 — usability testing increment
+Discord appearance controls now open in a separate designer; changes remain part of the parent Settings draft. Apply updates Discord destinations without restarting. Manual sharing has a fixed footer and bounded content-sized window. Preview uses local event artwork when available and sized visual placeholders otherwise. Storage includes preview artwork usage, cancellable Steam badge repair and preview-only artwork clearing. Diagnostics includes a bounded live activity feed and session debug toggle. Provider configuration, pause/resume, RA repair, full storage breakdown, support bundles and delivery management remain outstanding. Windows compilation not verified.
+
+## v0.5.9 — consolidation increment
+- Discord summaries read actual provider duration, count and points fields; RA mode completion and exact session-scoped Insights highlights are included where available. Historical event payloads remain unchanged. Optional per-destination accomplishment-only automatic summaries; manual sharing bypasses it.
+- Local RA award signals retained for five minutes and session attribution checks active game/session identity. Late confirmations after session closure remain a limitation.
+- Main diagnostics uses a virtualized severity-coloured list with search and level filter; Settings no longer duplicates the activity feed.
+- Currently playing uses one or two columns based on available width (760 DIP threshold).
+- Steam artwork requests serialized by URL stripe, failed requests cooled down for ten minutes, explicit repair resets cooldown. HTTP failures moved to debug. Missing upstream artwork may remain unavailable.
+- Deferred: pause/resume, live Streamer.bot changes, persistent logging preferences, RA and per-game artwork repair, metadata URL investigation, support bundle, automated delivery tests. No Windows compilation performed in the packaging environment.
+
+## v0.5.9.1
+Structured theme-aware diagnostic rows, fixed-height-free activity workspace, shared achievement badge repair for Steam and RetroAchievements, game-card context menu, human-readable Discord durations and assembly-derived title. Diagnostics includes a temporary Discord delivery hold and pending file count. Hold is session-only, affects all queued destinations, does not cancel an in-flight request or block direct designer test messages. Restart releases hold automatically. No simulated HTTP errors. Repair covers achievement badges, not headers; completion refresh can reset library navigation.
+
+## 0.5.10 incremental testing snapshot
+
+Adds header/tray monitoring controls, in-memory notification hold, global or destination cooldowns (global takes precedence), and searchable event cards over the loaded history. General settings control global and Streamer.bot cooldown; each Discord destination has its own interval. Zero disables the interval. Direct designer tests bypass pacing. Existing queues remain on disk. Disabled stops providers and suspends delivery; resuming starts providers again. In-flight requests may finish.
+
+Not yet implemented: persistent hold state, resume summaries, explicit session closure on disable, live Streamer.bot configuration, per-action cooldown overrides, persisted cooldown timestamps, full-history paging, integrated delivery attempt cards, support bundles and automated HTTP tests. Windows compilation/runtime not verified. This is an incremental source snapshot, not the complete agreed operational release. Use disposable destinations and retain the validated 0.5.9.1 baseline.
+
+
+## v0.5.10.2 — reliability increment
+
+Last explicitly selected monitoring mode is saved atomically in monitoring-mode.txt in preview storage; the startup preference applies before a mode has been saved. Invalid mode files restore Held. Successful delivery cooldown timestamps are saved in delivery-timing.json (best effort; no webhook URLs). Automatic Streamer.bot queue recovery skips targets with persisted acceptance receipts; manual replay is exempt. Default Streamer.bot cooldown is now beside routing.
+
+Not implemented: resume summaries, transactional summary replacement, integrated delivery cards, live Streamer.bot routing, Steam session continuity, support bundles. Windows build/runtime not verified. In-flight requests may complete after Hold; remote acceptance before local receipt remains an at-least-once delivery risk.
+
+Testing: restart in each mode; verify Held queues remain held; release and verify cooldown; restart immediately after successful delivery with a long cooldown; verify remaining interval; check existing settings and queues; verify manual replay; verify routing layout in both themes; repeat Steam achievement-to-session association test.
+
+
+## v0.5.10.3 — queue visibility increment
+Cooldowns apply independently to each delivery route. Different Streamer.bot actions may be accepted simultaneously even with the same inherited interval. Use Streamer.bot action queues for cross-action sequencing. Diagnostics > Notification queues displays pending target counts, including isolated Discord destinations. Resume summaries and transactional replacement are not implemented in this increment.
+
+## v0.5.10.5 — queue management
+Diagnostics groups notification queues by integration, shows friendly cached action names, pending counts, state and oldest queued timestamp. Click a linked Streamer.bot name to copy its GUID; hover to inspect it. Discord testing hold is now inside Notification queues. Flush discards only the selected route's pending deliveries, not original events or Insights. Streamer.bot entries currently being processed are skipped; Discord flush refuses a busy destination, so retry once idle. Flush does not reset cooldowns. Discord discarded payloads are retained as `.flushed` files and are not automatically re-enqueued; Streamer.bot records flush attempts in history and persists the reduced target list. A disk error may leave a partially completed flush; inspect counts before retrying. Resume summaries and atomic multi-event replacement are not implemented in this increment.
+
+## v0.5.10.5 experimental resume notifications
+General Settings offers Individual, Summary only, Both, and No notifications. Individual is the default. A new explicit hold records a persistent start boundary. Resume plans are written before changing durable queue files; startup replays an unfinished plan. Discord automatic messages queued in this version have event sidecars; old outbox messages and manual shares are not consolidated. Existing isolated destinations and pre-hold backlog remain untouched. Summary-only consolidates eligible accomplishment events; other lifecycle and presence events are not consolidated. No notifications suppresses eligible durable automatic entries, not transient presence. Streamer.bot summaries use Lifecycle (and generic if enabled); summary ordering is within each integration, not across integrations. The new event is `monitoring.resumed_summary` (`eventType` in Streamer.bot); use `%summaryText%`, `summaryGamesJson`, `summaryAccomplishmentsJson`, `holdStartedUtc`, `holdEndedUtc`, `holdDurationSeconds`, `summaryAchievementCount`, `summaryAchievementPoints`, `summaryPersonalBestCount`, `summaryFirstEntryCount`, `summaryGameCompletedCount`, `summaryGameMasteredCount`, `summaryGameCount`, `summaryAccomplishmentCount`. Enable Monitoring resume summary on each Discord destination; otherwise individual delivery remains. Event History has a collapsible recorded-attempt overview, not inferred outcomes. Older Discord records and manual shares may lack outcomes. Recovery is file-journal based, not a database transaction; duplicate audit rows are possible on interruption. Do not downgrade while a resume plan is pending. Test with disposable destinations and backed-up preview data.
+
+## v0.5.10.6 — Resume presentation and validation
+- Event-specific Discord fields and samples; three resume scenarios use the production summary builder.
+- Resume summaries omit unrelated score, rank, description, completion and artwork fields; nonzero accomplishment counts, human duration and per-game breakdown. New rank count included.
+- Event History shows recorded attempts as compact cards; not a live per-destination status model.
+- Run `dotnet run --project GameLink.Preview.csproj -- --self-test-resume` for isolated journal recovery and payload checks. No live webhook or user storage is used.
+- Existing queue scheduling and starter import unchanged. See updated cheat sheet for Lifecycle action integration.
+- Windows compilation and runtime tests required; remote exactly-once delivery is not guaranteed.
+
+## 0.5.11 onboarding validation
+See QUICKSTART.md and CHANGELOG.md. Existing preview users bypass setup. Standard storage remains in GameLink-WPF-Preview; fresh portable mode uses Data beside the executable. Existing WinForms data remains read-only. Publish with `powershell -NoProfile -ExecutionPolicy Bypass -File .\Publish-Windows.ps1`. This is a validation source release, not a tested public binary.
