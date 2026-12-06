@@ -1,3 +1,17 @@
+## v0.5.12.4 — Maintenance recovery preview
+
+**Safe Mode:** Close GameLink completely (including the tray), hold either Shift key while launching until the recovery window appears, or launch `GameLink.exe --safe-mode` (Visual Studio: set the debug argument). Safe Mode opens a standalone recovery window without starting monitoring, notifications or artwork workers. It does not change saved monitoring preferences. Choose Exit to leave maintenance pending, or Cancel maintenance and continue to start normally. Interrupted replacements are rolled back first; if rollback cannot be confirmed, normal startup is blocked. Failed plans are archived beside the executable; `maintenance-report.txt` records diagnostic details (review paths before sharing). No automatic retry is performed. 
+
+New backups write the verified manifest last without deleting a marker or renaming the directory. Restore requires a valid manifest; older incomplete markers are still rejected. Historical import opens source databases explicitly read-only, validates expected columns before scheduling, and inserts historical rows into staged databases using transactions. Semantic achievement deduplication and personal-best reconciliation remain deferred. Close the source application before importing. Test using disposable data.
+
+## v0.5.12.3
+
+Integrated backups now copy directly into a new destination with a backup-incomplete.txt marker, verify hashes, write the manifest and remove the marker last. Incomplete backups are rejected. Failed staging data is retained; migration directory moves retry up to four times. On backup failure, choose Yes to cancel the pending operation and continue with original data. Use a new destination for another backup. Test both artwork options, incomplete restore rejection, existing destination protection and migration rollback using disposable data. Windows runtime validation pending.
+
+## v0.5.12.2
+
+Storage has three internal views. Backup and transfer offer optional artwork; backup defaults to excluding it. Startup displays real file-copy progress. Copies use fresh writable files and cleanup preserves the original exception. Maintenance still requires exit and relaunch. Test read-only artwork, backup with and without artwork, restore, and storage switching using disposable data. Advanced merge, automatic restart and crash journal recovery remain pending.
+
 # v0.5.10.1 incremental update
 
 Steam Insights records newly observed signed-in Steam sessions, including games already running when monitoring begins (observation start, not actual launch). No historical reconstruction or restart session stitching. Cooldowns inherit global → integration → action; Discord inherits global → destination. Zero inherits; 0–3600 whole seconds. Duplicate Streamer.bot action targets share the longest explicit override. Cooldown state is in memory. Existing queued routes retain their action names; live connection changes still require restart. Event cards stretch and use reduced padding. Resume summaries and persistent hold are not implemented in this snapshot.
@@ -128,3 +142,44 @@ General Settings offers Individual, Summary only, Both, and No notifications. In
 
 ## 0.5.11 onboarding validation
 See QUICKSTART.md and CHANGELOG.md. Existing preview users bypass setup. Standard storage remains in GameLink-WPF-Preview; fresh portable mode uses Data beside the executable. Existing WinForms data remains read-only. Publish with `powershell -NoProfile -ExecutionPolicy Bypass -File .\Publish-Windows.ps1`. This is a validation source release, not a tested public binary.
+
+
+## v0.5.11.2 — Automatic artwork
+Missing library banners and badges are fetched in background batches of up to 12, sequentially, with a ten-minute retry delay. Storage settings control automatic downloads and prefetch. Manual repair includes banners. Test fresh cache, Among Us, locked RA badges, scroll stability, retry after network failure, settings persistence and standalone publishing. Existing production artwork remains read-only.
+
+## v0.5.12 — Offline data maintenance
+
+Exit GameLink completely using the tray Exit command, and exit any legacy instance. The bundled `Manage-Data.ps1` uses the same per-user mutex as the WPF application. Run from PowerShell in the application folder:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Manage-Data.ps1 -Operation Backup -Destination 'D:\Backups\GameLink-2026-12-05'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Manage-Data.ps1 -Operation Restore -Source 'D:\Backups\GameLink-2026-12-05' -Destination 'D:\RestoredGameLink'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Manage-Data.ps1 -Operation SwitchStorage -Mode Portable
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Manage-Data.ps1 -Operation SwitchStorage -Mode Standard
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Manage-Data.ps1 -Operation ImportLegacy
+```
+
+All destination folders must be absent. The script stages and hashes files before publishing the destination, retains the source, and refuses to merge existing stores. Restore defaults to the active data location when Destination is omitted. A restored folder at an arbitrary location is not automatically activated. For a second storage switch, move the old inactive destination aside first; never delete the only copy. If changing the executable location, use Settings to refresh Windows startup registration. Legacy import is intended before first run, or into a separate empty destination: it copies compatible history/Insights SQLite files and caches, not legacy credentials, settings, baselines or notification queues. Legacy portable users may specify their old Data folder with `-Source`. The old application must remain closed during copying. Existing read-only legacy browsing remains available.
+
+Backups include pending notifications, delivery receipts, hold state, settings and account data. Treat backups as private; DPAPI-protected secrets normally require the original Windows account and computer. Restoring an older snapshot can restore notifications that were delivered after that snapshot; use a disposable destination or disconnect integrations before testing recovery. The script does not reconcile external delivery receipts across snapshots. No in-app migration UI or automatic merging is provided in this version.
+
+New achievement badge retrieval bypasses ordinary background deferrals, including game-level deferrals, while respecting known per-image HTTP 429 retry intervals. Valid local artwork is reused; bounded attempts do not prevent notifications if unavailable. Discord still uses remote image URLs rather than uploading local badge attachments. The graphical placeholder is used in the application UI. Windows startup is opt-in in first-run setup.
+
+### 0.5.12.1 storage validation
+Use Settings > Storage to schedule maintenance, save settings, exit via tray, then reopen. Test only on disposable copies. Keep the source and recovery folders. Historical import currently merges event and session rows by event ID only; it does not reconcile achievement baselines, personal best caches or artwork. Do not use the old PowerShell switch command with the new storage selector. Restore and use-existing can revive older pending notifications. If startup maintenance fails, inspect recovery folders and remove the storage-maintenance.json plan beside the executable before restarting. Abrupt interruption during folder replacement is not automatically recovered.
+
+## v0.5.13 account-awareness preview
+First-run storage offers Standard, Portable and Custom folder. Choose an empty folder or explicitly reuse existing settings. Portable credentials may require re-entry on a different Windows account/computer. Existing settings bypass setup. Safe Mode remains available by holding Shift at launch or running `GameLink.Preview.exe --safe-mode`.
+
+Settings > Accounts lists identities discovered in the loaded history and Insights window. Select a primary account per platform to filter recent accomplishments and Insights; Event History offers an account filter. Account IDs are preserved in historical JSON; missing identities are unassigned. New Steam unlocks and RetroAchievements events include account metadata. Automatic notifications retain the existing all-account behaviour by default; uncheck the all-account option to restrict new automatic delivery to explicitly selected primary accounts. Existing queues and manual replay are unchanged.
+
+This is an incremental preview: account registry is derived from the loaded event window, not a persistent full-database index. Live achievement library still follows the detected Steam and configured RA account. Full account-aware library, automatic primary selection, semantic merge and account-specific import preview are not yet implemented. Do not use this preview as proof of complete cross-account isolation.
+
+## v0.5.13.1 account settings refinement
+Accounts now retains observed platform identities in `accounts.json` in the active data folder. This is a derived index, not a replacement for historical event JSON. Steam detection and verified RetroAchievements API identity can populate names without a new unlock. Automatic selection follows detected Steam or an unambiguous known RetroAchievements username; choose an explicit primary to pin it. Historical primary views omit unresolved identities; Event History remains available for inspection. Live achievement library still follows provider accounts. Platform headings use generic symbols, not official logos. Shift during launch or `GameLink.Preview.exe --safe-mode` opens recovery. Existing notification scope defaults are retained.
+
+## v0.5.13.2 — incremental reconciliation preview
+Shared radio button foreground follows the theme. Historical event imports skip equivalent unlocks only when platform, account, game, achievement, mode and recorded date match. Insights retain ID-only deduplication. The previous destination recovery folder is retained; last-import-report.txt records inserted and skipped counts. Test using disposable data: both themes, repeated imports, distinct accounts and hardcore modes, unknown identities, unchanged notification queues, and Safe Mode. Full account-specific library, preview and PB reconciliation remain outstanding.
+
+## v0.5.13.3 — isolated import regression
+Run `dotnet run --project GameLink.Preview.csproj -- --self-test-import` or `GameLink.Preview.exe --self-test-import`. A selectable report opens before normal startup; close it to return exit code 0 on success or 1 on failure. Tests use temporary fictional SQLite datasets and the production merge method, not live storage, providers or notification workers. Covers account/platform/mode separation, exact-date deduplication, repeated import, unknown identities, source integrity, settings and queue preservation, report counts and invalid source rejection. Different unlock dates are deliberately retained. This is not an end-to-end notification or achievement library test. No setup preview, PB/session reconciliation or full account schema changes in this release.
